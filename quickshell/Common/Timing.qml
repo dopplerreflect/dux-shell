@@ -15,4 +15,5 @@ DCommon.TimingTokens {
     readonly property int lockActivityMaxAttempts: 3
     readonly property int longPress: 400
     readonly property int mediaPlaybackHold: 3000
+    readonly property int resumeSuspendGrace: 10000
 }

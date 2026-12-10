@@ -80,6 +80,9 @@ Singleton {
         _hotplugPowerOffSent = false;
         _hotplugBounces = 0;
     }
+    // A sleep cycle makes logind drop and retake its sleep inhibitors. Ignore
+    // retries for a moment after wake so the release cannot re-suspend us.
+    property double lastResumeAt: 0
 
     function _updateSleepBlocked(blockInhibited) {
         if (typeof blockInhibited === "string")
@@ -206,6 +209,14 @@ Singleton {
         function onIdleInhibitedChanged() {
             root._rearmIdleMonitors();
         }
+
+        function onSessionResumed() {
+            // The compositor keeps counting idle time during sleep, so a monitor
+            // whose timeout passed while suspended still reports idle on wake.
+            // Re-arming restarts the countdowns from zero.
+            root.lastResumeAt = Date.now();
+            root._rearmIdleMonitors();
+        }
     }
 
     Connections {
@@ -263,6 +274,8 @@ Singleton {
     onSleepBlockedChanged: {
         log.info(sleepBlocked ? "Sleep blocked by logind inhibitor" : "Sleep inhibitor released");
         if (sleepBlocked || !suspendMonitor.enabled || !suspendMonitor.isIdle)
+            return;
+        if (root.lastResumeAt > 0 && Date.now() - root.lastResumeAt < Timing.resumeSuspendGrace)
             return;
         log.info("Sleep inhibitor released while idle, retrying suspend");
         requestSuspend();
