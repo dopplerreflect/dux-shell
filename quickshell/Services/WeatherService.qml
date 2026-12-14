@@ -46,6 +46,12 @@ Singleton {
     property int maxRetryAttempts: 3
     property int retryDelay: 30000
     property real lastFetchTime: 0
+    // Date.now() does not fit in an int. A request start and a data arrival are separate
+    // facts, so a failed attempt does not make the readings look newer than they are.
+    property double lastFetchTime: 0
+    property double lastWeatherTime: 0
+    // A wake fetch is in flight; its outcome is logged so resume can be checked in the logs.
+    property bool _resumeRefreshPending: false
     property int minFetchInterval: 30000
     property int persistentRetryCount: 0
     property int _geocodeReqId: 0
@@ -796,9 +802,14 @@ Singleton {
             root.handleWeatherFailure(e.message);
             return;
         }
+        root.lastWeatherTime = Date.now();
         root.lastFetchError = "";
         root.lastFetchTime = Date.now();
         root.handleWeatherSuccess();
+        if (root._resumeRefreshPending) {
+            root._resumeRefreshPending = false;
+            log.info("Weather refresh on resume done:", root.currentTempText());
+        }
     }
 
     // A reply for the old location would be labelled with the new one.
@@ -813,6 +824,12 @@ Singleton {
     function forceRefresh() {
         root.lastFetchTime = 0; // Reset throttle
         fetchWeather();
+    }
+
+    function weatherAgeText() {
+        if (root.lastWeatherTime === 0)
+            return "no data yet";
+        return Math.round((Date.now() - root.lastWeatherTime) / 60000) + " min old";
     }
 
     function nextInterval() {
@@ -849,6 +866,10 @@ Singleton {
             persistentRetryCount++;
             persistentRetryTimer.interval = backoffDelay;
             persistentRetryTimer.start();
+            if (root._resumeRefreshPending) {
+                root._resumeRefreshPending = false;
+                log.warn("Weather refresh on resume gave up, retrying in", Math.round(backoffDelay / 1000) + "s");
+            }
         }
     }
 
@@ -1058,7 +1079,7 @@ Singleton {
         running: false
         repeat: false
         onTriggered: {
-            root.fetchWeather();
+            root.forceRefresh(); // A retry must not be held back by the fetch throttle.
         }
     }
 
@@ -1071,7 +1092,20 @@ Singleton {
             if (!root.weather.available) {
                 root.weather.loading = true;
             }
-            root.fetchWeather();
+            root.forceRefresh();
+        }
+    }
+
+    Connections {
+        target: SessionService
+        enabled: root.refCount > 0 && SettingsData.weatherEnabled
+
+        // Timers do not run while the machine sleeps, so the readings can be an interval old on wake.
+        function onSessionResumed() {
+            log.info("Weather refresh on resume, readings are", root.weatherAgeText());
+            root._resumeRefreshPending = true;
+            root.cancelFetch();
+            root.forceRefresh();
         }
     }
 
