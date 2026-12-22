@@ -19264,6 +19264,27 @@
     "parentLabel": "Date, time & region"
   },
   {
+    "section": "weatherUpdateInterval",
+    "label": "Updates",
+    "tabIndex": 56,
+    "category": "Weather",
+    "keywords": [
+      "climate",
+      "date,",
+      "forecast",
+      "interval",
+      "minutes",
+      "refresh",
+      "region",
+      "temperature",
+      "time",
+      "update",
+      "updates",
+      "weather"
+    ],
+    "parentLabel": "Date, time & region"
+  },
+  {
     "section": "weatherEnabled",
     "label": "Weather",
     "tabIndex": 56,

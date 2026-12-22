@@ -574,6 +574,7 @@ Singleton {
     property bool useAutoLocation: Spec.SPEC.useAutoLocation.def
     property bool weatherEnabled: Spec.SPEC.weatherEnabled.def
     property var weatherProviders: Spec.SPEC.weatherProviders.def
+    property int weatherUpdateInterval: Spec.SPEC.weatherUpdateInterval.def
 
     readonly property var _dashTabsDefault: [
         {

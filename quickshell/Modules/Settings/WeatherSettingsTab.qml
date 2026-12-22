@@ -209,6 +209,28 @@ Item {
 
         SettingsDeferred {
             SettingsCard {
+                title: I18n.tr("Updates", "weather update settings card title")
+                tab: "weather"
+                settingKey: "weatherUpdateInterval"
+                tags: ["weather", "update", "interval", "refresh", "minutes"]
+
+                SettingsDropdownRow {
+                    readonly property var minutes: [1, 5, 10, 15]
+
+                    tab: "weather"
+                    tags: ["weather", "update", "interval", "refresh", "minutes"]
+                    settingKey: "weatherUpdateInterval"
+                    text: I18n.tr("Update interval", "weather update interval setting label")
+                    options: minutes.map(minute => I18n.duration(minute * 60))
+                    optionValues: minutes.map(minute => String(minute))
+                    currentValue: String(SettingsData.weatherUpdateInterval)
+                    onValueChanged: value => SettingsData.set("weatherUpdateInterval", parseInt(value, 10))
+                }
+            }
+        }
+
+        SettingsDeferred {
+            SettingsCard {
                 title: I18n.tr("Display")
                 tab: "weather"
                 settingKey: "weatherDisplay"

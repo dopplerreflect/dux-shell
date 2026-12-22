@@ -41,7 +41,7 @@ Singleton {
     }
 
     property var location: null
-    property int updateInterval: 900000 // 15 minutes
+    property int updateInterval: Math.max(1, SettingsData.weatherUpdateInterval) * 60000
     property int retryAttempts: 0
     property int maxRetryAttempts: 3
     property int retryDelay: 30000
@@ -1141,6 +1141,10 @@ Singleton {
     }
 
     Component.onCompleted: {
+        SettingsData.weatherUpdateIntervalChanged.connect(() => {
+            updateTimer.interval = nextInterval();
+        });
+
         SettingsData.weatherCoordinatesChanged.connect(() => {
             root.cancelFetch();
             root.location = null;

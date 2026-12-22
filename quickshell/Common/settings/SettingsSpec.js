@@ -897,6 +897,10 @@ var LOCAL_SPEC = {
             }
         ]
     },
+    weatherUpdateInterval: {
+        def: 1,
+        coerce: oneOf([1, 5, 10, 15])
+    },
     weatherProviders: {
         def: [
             {
